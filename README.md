@@ -1,6 +1,6 @@
-# Retro Arcade · Tic Tac Toe v1
+# Retro Arcade
 
-A neon arcade classic for the browser. Play an unbeatable computer or a friend on the same screen. Includes touch and keyboard controls, optional synthesized sound, and separate device-local scoreboards for each mode.
+A browser arcade with Tic Tac Toe, Snake, and Minesweeper. It includes responsive controls, synthesized sound, light/dark/system themes, and device-local scores.
 
 ## Deploy your own
 
@@ -35,7 +35,9 @@ Deploy only the generated `dist` directory. Relative asset paths support GitHub 
 ## Code and future mobile support
 
 - `src/game.ts`: framework-independent TypeScript rules and minimax computer opponent.
-- `src/main.ts`: browser interface, round lifecycle, optional audio, and local scores.
+- `src/main.ts`: arcade interface, game controllers, optional audio, themes, and local scores.
+- `src/snake.ts`: Snake movement and collision rules.
+- `src/minesweeper.ts`: safe-first-click mine generation and reveal rules.
 - `src/style.css`: responsive arcade styling.
 
 The same web code can later be packaged with Capacitor for Android/iOS. Native packaging, store setup, and device testing are outside v1. There is no online multiplayer or player login. Scores are browser-local, not synced. Fonts load from Google Fonts with local fallbacks; gameplay has no external service dependency.
