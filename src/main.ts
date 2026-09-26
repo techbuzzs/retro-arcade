@@ -1,69 +1,225 @@
-import './style.css';
-import {bestMove, result, type Board, type Mark} from './game';
-import {createMinefield, revealCells, type MineCell} from './minesweeper';
-import {moveSnake, type Direction, type Point} from './snake';
+import "./style.css";
+import "./community.css";
+import { setupCommunity } from "./community";
+import { mountOnlineMines, mountOnlineSnake } from "./online-games";
+import { bestMove, result, type Board, type Mark } from "./game";
 
-type GameId = 'tic' | 'snake' | 'mines';
-type Theme = 'system' | 'dark' | 'light';
-const root = document.querySelector<HTMLDivElement>('#app')!;
+type GameId = "tic" | "snake" | "mines";
+type Theme = "system" | "dark" | "light";
+const root = document.querySelector<HTMLDivElement>("#app")!;
 
 root.innerHTML = `<header class="topbar"><a class="brand" href="./" aria-label="Retro Arcade home"><span class="brand-icon">✳</span><span>RETRO</span><em>ARCADE</em></a><span class="edition">VOL. 02 / THREE CLASSICS</span><button id="theme" class="icon-button" aria-label="Change color theme"></button></header><main><section class="intro"><span class="eyebrow">PICK A CLASSIC</span><h1>RETRO<span>.</span>ARCADE</h1><p>Quick games. Sharp pixels. One more round.</p></section><nav class="game-tabs" aria-label="Choose a game"><button class="game-tab active" data-game="tic"><span class="tab-art">× ○</span><span><b>Tic Tac Toe</b><small>OUTSMART THE GRID</small></span><i>01</i></button><button class="game-tab" data-game="snake"><span class="tab-art snake-art">●••</span><span><b>Snake</b><small>GROW. DON'T CRASH.</small></span><i>02</i></button><button class="game-tab" data-game="mines"><span class="tab-art">✦</span><span><b>Minesweeper</b><small>CLEAR THE FIELD</small></span><i>03</i></button></nav><section id="game-stage" class="game-stage"></section></main><footer><span>NO COINS. JUST GOOD TIMES.</span><a href="https://github.com/techbuzzs/retro-arcade" target="_blank" rel="noopener noreferrer">VIEW ON GITHUB ↗</a><span>RETRO ARCADE © ${new Date().getFullYear()}</span></footer>`;
 
-const $ = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
-const stage = $('#game-stage');
+const $ = <T extends HTMLElement = HTMLElement>(selector: string) =>
+  document.querySelector<T>(selector)!;
+const stage = $("#game-stage");
 let cleanup = () => {};
 let sound = false;
 let audio: AudioContext | undefined;
 
-function read<T>(key: string, fallback: T): T { try { return JSON.parse(localStorage.getItem(key) || '') as T; } catch { return fallback; } }
-function write(key: string, value: unknown) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* Storage can be unavailable. */ } }
-function beep(tone = 360, duration = .08) { if (!sound) return; try { audio ??= new AudioContext(); void audio.resume(); const oscillator = audio.createOscillator(); const gain = audio.createGain(); oscillator.type='square'; oscillator.frequency.value=tone; gain.gain.setValueAtTime(.035,audio.currentTime); gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration); oscillator.connect(gain); gain.connect(audio.destination); oscillator.start(); oscillator.stop(audio.currentTime+duration); } catch { /* Sound is optional. */ } }
+function read<T>(key: string, fallback: T): T {
+  try {
+    return JSON.parse(localStorage.getItem(key) || "") as T;
+  } catch {
+    return fallback;
+  }
+}
+function write(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* Storage can be unavailable. */
+  }
+}
+function beep(tone = 360, duration = 0.08) {
+  if (!sound) return;
+  try {
+    audio ??= new AudioContext();
+    void audio.resume();
+    const oscillator = audio.createOscillator();
+    const gain = audio.createGain();
+    oscillator.type = "square";
+    oscillator.frequency.value = tone;
+    gain.gain.setValueAtTime(0.035, audio.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + duration);
+    oscillator.connect(gain);
+    gain.connect(audio.destination);
+    oscillator.start();
+    oscillator.stop(audio.currentTime + duration);
+  } catch {
+    /* Sound is optional. */
+  }
+}
 
-let theme = read<Theme>('retro-arcade:theme','system');
-const themeButton = $('#theme');
-function applyTheme() { document.documentElement.dataset.theme = theme; themeButton.textContent = theme === 'light' ? '☀ Light' : theme === 'dark' ? '◐ Dark' : '◒ System'; themeButton.setAttribute('aria-label',`Color theme: ${theme}. Activate to change.`); }
-themeButton.onclick = () => { theme = theme === 'system' ? 'light' : theme === 'light' ? 'dark' : 'system'; write('retro-arcade:theme',theme); applyTheme(); };
+let theme = read<Theme>("retro-arcade:theme", "system");
+const themeButton = $("#theme");
+function applyTheme() {
+  document.documentElement.dataset.theme = theme;
+  themeButton.textContent =
+    theme === "light" ? "☀ Light" : theme === "dark" ? "◐ Dark" : "◒ System";
+  themeButton.setAttribute(
+    "aria-label",
+    `Color theme: ${theme}. Activate to change.`,
+  );
+}
+themeButton.onclick = () => {
+  theme = theme === "system" ? "light" : theme === "light" ? "dark" : "system";
+  write("retro-arcade:theme", theme);
+  applyTheme();
+};
 applyTheme();
 
-document.querySelectorAll<HTMLButtonElement>('.game-tab').forEach(button => button.onclick = () => selectGame(button.dataset.game as GameId));
-function selectGame(game: GameId) { cleanup(); cleanup=()=>{}; document.querySelectorAll('.game-tab').forEach(tab=>tab.classList.toggle('active',(tab as HTMLElement).dataset.game===game)); if(game==='tic') mountTic(); if(game==='snake') mountSnake(); if(game==='mines') mountMines(); }
-function toolbar(title:string, subtitle:string) { return `<div class="stage-head"><div><span class="eyebrow">NOW PLAYING</span><h2>${title}</h2><p>${subtitle}</p></div><button class="sound-button" aria-pressed="${sound}">${sound?'Sound on':'Sound off'}</button></div>`; }
-function wireSound() { const button=$<HTMLButtonElement>('.sound-button'); button.onclick=()=>{sound=!sound;button.textContent=sound?'Sound on':'Sound off';button.setAttribute('aria-pressed',String(sound));beep(520);}; }
+document
+  .querySelectorAll<HTMLButtonElement>(".game-tab")
+  .forEach(
+    (button) =>
+      (button.onclick = () => selectGame(button.dataset.game as GameId)),
+  );
+function selectGame(game: GameId) {
+  cleanup();
+  cleanup = () => {};
+  document.querySelectorAll(".game-tab").forEach((tab) => {
+    const selected = (tab as HTMLElement).dataset.game === game;
+    tab.classList.toggle("active", selected);
+    tab.setAttribute("aria-pressed", String(selected));
+  });
+  if (game === "tic") mountTic();
+  if (game === "snake")
+    cleanup = mountOnlineSnake(stage, { toolbar, wireSound, beep });
+  if (game === "mines")
+    cleanup = mountOnlineMines(stage, { toolbar, wireSound, beep });
+}
+function toolbar(title: string, subtitle: string) {
+  return `<div class="stage-head"><div><span class="eyebrow">NOW PLAYING</span><h2>${title}</h2><p>${subtitle}</p></div><button class="sound-button" aria-pressed="${sound}">${sound ? "Sound on" : "Sound off"}</button></div>`;
+}
+function wireSound() {
+  const button = $<HTMLButtonElement>(".sound-button");
+  button.onclick = () => {
+    sound = !sound;
+    button.textContent = sound ? "Sound on" : "Sound off";
+    button.setAttribute("aria-pressed", String(sound));
+    beep(520);
+  };
+}
 
 function mountTic() {
-  type Scores={X:number;O:number;draw:number}; let mode:'cpu'|'friend'='cpu', board:Board=Array(9).fill(null), turn:Mark='X', round=1, timer:ReturnType<typeof setTimeout>|undefined; let scores=read<Scores>('retro-arcade:tic:cpu',{X:0,O:0,draw:0});
-  stage.innerHTML=`${toolbar('Tic Tac Toe','Three in a row. You know the drill.')}<div class="tic-layout"><aside class="side-panel"><span class="panel-label">PICK YOUR OPPONENT</span><button class="choice active" data-mode="cpu"><b>VS COMPUTER</b><small>Challenge the machine</small></button><button class="choice" data-mode="friend"><b>VS A FRIEND</b><small>Two players, one screen</small></button><div class="score-row"><div><small id="x-name">YOU / X</small><b id="score-x">00</b></div><div><small id="o-name">COMPUTER / O</small><b id="score-o">00</b></div><div><small>DRAWS</small><b id="score-draw">00</b></div></div><button class="text-button" id="reset-tic">↺ Reset scores</button></aside><div class="play-panel"><div class="play-meta"><span>PLAYER <b id="turn-mark">X</b></span><span id="round-label">ROUND 01</span></div><div class="tic-board" aria-label="Tic Tac Toe board"></div><p class="game-status" id="tic-status" role="status"></p><button class="primary" id="new-round">NEW ROUND <span>↗</span></button></div></div>`;
-  wireSound(); const boardEl=$('.tic-board');
-  for(let i=0;i<9;i++){const cell=document.createElement('button');cell.className='tic-cell';cell.onclick=()=>play(i);boardEl.append(cell);}
-  const persist=()=>write(`retro-arcade:tic:${mode}`,scores);
-  function render(){const outcome=result(board);const thinking=mode==='cpu'&&turn==='O'&&!outcome.winner;Array.from(boardEl.children).forEach((el,i)=>{const cell=el as HTMLButtonElement;cell.textContent=board[i]||'';cell.className=`tic-cell ${board[i]?.toLowerCase()||''} ${outcome.line.includes(i)?'winner':''}`;cell.disabled=!!board[i]||!!outcome.winner||thinking;cell.setAttribute('aria-label',`Row ${Math.floor(i/3)+1}, column ${i%3+1}: ${board[i]||'empty'}`);});$('#tic-status').textContent=outcome.winner==='draw'?'A perfect standoff.':outcome.winner?`${outcome.winner==='X'?(mode==='cpu'?'You win':'Player X wins'):(mode==='cpu'?'Computer wins':'Player O wins')}!`:thinking?'Computer is thinking…':mode==='cpu'?'Your turn. Pick a square.':`Player ${turn}, your move.`;$('#turn-mark').textContent=outcome.winner?'—':turn;$('#round-label').textContent=`ROUND ${String(round).padStart(2,'0')}`;(['X','O','draw'] as const).forEach(key=>$(`#score-${key.toLowerCase()}`).textContent=String(scores[key]).padStart(2,'0'));$('#x-name').textContent=mode==='cpu'?'YOU / X':'PLAYER ONE / X';$('#o-name').textContent=mode==='cpu'?'COMPUTER / O':'PLAYER TWO / O';}
-  function place(i:number){board[i]=turn;const outcome=result(board);beep(outcome.winner?660:360);if(outcome.winner){scores[outcome.winner]++;persist();}else turn=turn==='X'?'O':'X';render();}
-  function play(i:number){if(board[i]||result(board).winner||(mode==='cpu'&&turn==='O'))return;place(i);if(mode==='cpu'&&turn==='O'&&!result(board).winner)timer=setTimeout(()=>{const move=bestMove(board);if(move>=0)place(move);},360);}
-  function restart(){clearTimeout(timer);board=Array(9).fill(null);turn='X';render();}
-  document.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach(button=>button.onclick=()=>{const next=button.dataset.mode as 'cpu'|'friend';if(mode===next)return;mode=next;round=1;scores=read<Scores>(`retro-arcade:tic:${mode}`,{X:0,O:0,draw:0});document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('active',(x as HTMLElement).dataset.mode===mode));restart();});
-  $('#new-round').addEventListener('click',()=>{round++;restart();});$('#reset-tic').addEventListener('click',()=>{scores={X:0,O:0,draw:0};round=1;persist();restart();});cleanup=()=>clearTimeout(timer);render();
+  type Scores = { X: number; O: number; draw: number };
+  let mode: "cpu" | "friend" = "cpu",
+    board: Board = Array(9).fill(null),
+    turn: Mark = "X",
+    round = 1,
+    timer: ReturnType<typeof setTimeout> | undefined;
+  let scores = read<Scores>("retro-arcade:tic:cpu", { X: 0, O: 0, draw: 0 });
+  stage.innerHTML = `${toolbar("Tic Tac Toe", "Three in a row. You know the drill.")}<div class="tic-layout"><aside class="side-panel"><span class="panel-label">PICK YOUR OPPONENT</span><button class="choice active" data-mode="cpu"><b>VS COMPUTER</b><small>Challenge the machine</small></button><button class="choice" data-mode="friend"><b>VS A FRIEND</b><small>Two players, one screen</small></button><div class="score-row"><div><small id="x-name">YOU / X</small><b id="score-x">00</b></div><div><small id="o-name">COMPUTER / O</small><b id="score-o">00</b></div><div><small>DRAWS</small><b id="score-draw">00</b></div></div><button class="text-button" id="reset-tic">↺ Reset scores</button></aside><div class="play-panel"><div class="play-meta"><span>PLAYER <b id="turn-mark">X</b></span><span id="round-label">ROUND 01</span></div><div class="tic-board" aria-label="Tic Tac Toe board"></div><p class="game-status" id="tic-status" role="status"></p><button class="primary" id="new-round">NEW ROUND <span>↗</span></button></div></div>`;
+  wireSound();
+  const boardEl = $(".tic-board");
+  for (let i = 0; i < 9; i++) {
+    const cell = document.createElement("button");
+    cell.className = "tic-cell";
+    cell.onclick = () => play(i);
+    boardEl.append(cell);
+  }
+  const persist = () => write(`retro-arcade:tic:${mode}`, scores);
+  function render() {
+    const outcome = result(board);
+    const thinking = mode === "cpu" && turn === "O" && !outcome.winner;
+    Array.from(boardEl.children).forEach((el, i) => {
+      const cell = el as HTMLButtonElement;
+      cell.textContent = board[i] || "";
+      cell.className = `tic-cell ${board[i]?.toLowerCase() || ""} ${outcome.line.includes(i) ? "winner" : ""}`;
+      cell.disabled = !!board[i] || !!outcome.winner || thinking;
+      cell.setAttribute(
+        "aria-label",
+        `Row ${Math.floor(i / 3) + 1}, column ${(i % 3) + 1}: ${board[i] || "empty"}`,
+      );
+    });
+    $("#tic-status").textContent =
+      outcome.winner === "draw"
+        ? "A perfect standoff."
+        : outcome.winner
+          ? `${outcome.winner === "X" ? (mode === "cpu" ? "You win" : "Player X wins") : mode === "cpu" ? "Computer wins" : "Player O wins"}!`
+          : thinking
+            ? "Computer is thinking…"
+            : mode === "cpu"
+              ? "Your turn. Pick a square."
+              : `Player ${turn}, your move.`;
+    $("#turn-mark").textContent = outcome.winner ? "—" : turn;
+    $("#round-label").textContent = `ROUND ${String(round).padStart(2, "0")}`;
+    (["X", "O", "draw"] as const).forEach(
+      (key) =>
+        ($(`#score-${key.toLowerCase()}`).textContent = String(
+          scores[key],
+        ).padStart(2, "0")),
+    );
+    $("#x-name").textContent = mode === "cpu" ? "YOU / X" : "PLAYER ONE / X";
+    $("#o-name").textContent =
+      mode === "cpu" ? "COMPUTER / O" : "PLAYER TWO / O";
+  }
+  function place(i: number) {
+    board[i] = turn;
+    const outcome = result(board);
+    beep(outcome.winner ? 660 : 360);
+    if (outcome.winner) {
+      scores[outcome.winner]++;
+      persist();
+    } else turn = turn === "X" ? "O" : "X";
+    render();
+  }
+  function play(i: number) {
+    if (board[i] || result(board).winner || (mode === "cpu" && turn === "O"))
+      return;
+    place(i);
+    if (mode === "cpu" && turn === "O" && !result(board).winner)
+      timer = setTimeout(() => {
+        const move = bestMove(board);
+        if (move >= 0) place(move);
+      }, 360);
+  }
+  function restart() {
+    clearTimeout(timer);
+    board = Array(9).fill(null);
+    turn = "X";
+    render();
+  }
+  document.querySelectorAll<HTMLButtonElement>("[data-mode]").forEach(
+    (button) =>
+      (button.onclick = () => {
+        const next = button.dataset.mode as "cpu" | "friend";
+        if (mode === next) return;
+        mode = next;
+        round = 1;
+        scores = read<Scores>(`retro-arcade:tic:${mode}`, {
+          X: 0,
+          O: 0,
+          draw: 0,
+        });
+        document
+          .querySelectorAll("[data-mode]")
+          .forEach((x) =>
+            x.classList.toggle(
+              "active",
+              (x as HTMLElement).dataset.mode === mode,
+            ),
+          );
+        restart();
+      }),
+  );
+  $("#new-round").addEventListener("click", () => {
+    round++;
+    restart();
+  });
+  $("#reset-tic").addEventListener("click", () => {
+    scores = { X: 0, O: 0, draw: 0 };
+    round = 1;
+    persist();
+    restart();
+  });
+  cleanup = () => clearTimeout(timer);
+  render();
 }
 
-function mountSnake() {
-  const size=18; let snake:Point[]=[{x:8,y:9},{x:7,y:9},{x:6,y:9}]; let direction:Direction='right',queued:Direction='right',food={x:13,y:9},running=false,over=false,score=0;let best=read<number>('retro-arcade:snake-best',0);let loop:ReturnType<typeof setInterval>|undefined;
-  stage.innerHTML=`${toolbar('Snake','Eat the pixels. Avoid the walls and yourself.')}<div class="action-strip"><div><span>SCORE</span><b id="snake-score">000</b></div><div><span>BEST</span><b id="snake-best">${String(best).padStart(3,'0')}</b></div><p id="snake-status" role="status">Press Start or an arrow key.</p><button class="primary compact" id="snake-start">START</button></div><div class="snake-wrap"><div class="snake-board" role="img" aria-label="Snake game board"></div><div class="dpad" aria-label="Snake direction controls"><button data-dir="up" aria-label="Move up">↑</button><button data-dir="left" aria-label="Move left">←</button><button data-dir="down" aria-label="Move down">↓</button><button data-dir="right" aria-label="Move right">→</button></div><p class="hint">Arrow keys or WASD · Space to pause</p></div>`;
-  wireSound();const boardEl=$('.snake-board');boardEl.style.setProperty('--grid',String(size));for(let i=0;i<size*size;i++){boardEl.append(document.createElement('i'));}
-  const randomFood=()=>{const spaces:Point[]=[];for(let y=0;y<size;y++)for(let x=0;x<size;x++)if(!snake.some(p=>p.x===x&&p.y===y))spaces.push({x,y});return spaces[Math.floor(Math.random()*spaces.length)]||food;};
-  function render(){Array.from(boardEl.children).forEach(x=>x.className='');snake.forEach((p,i)=>boardEl.children[p.y*size+p.x].className=i===0?'snake-head':'snake-body');boardEl.children[food.y*size+food.x].className='snake-food';$('#snake-score').textContent=String(score).padStart(3,'0');$('#snake-best').textContent=String(best).padStart(3,'0');}
-  function tick(){direction=queued;const next=moveSnake(snake,direction,size);if(!next){over=true;running=false;clearInterval(loop);$('#snake-status').textContent='Game over. Ready for another run?';$('#snake-start').textContent='PLAY AGAIN';beep(150,.2);return;}const ate=next[0].x===food.x&&next[0].y===food.y;snake=ate?next:[...next.slice(0,-1)];if(ate){score++;food=randomFood();beep(620);if(score>best){best=score;write('retro-arcade:snake-best',best);}}render();}
-  function start(){if(over){snake=[{x:8,y:9},{x:7,y:9},{x:6,y:9}];direction=queued='right';food={x:13,y:9};score=0;over=false;}running=!running;clearInterval(loop);if(running){loop=setInterval(tick,125);$('#snake-status').textContent='Keep moving.';$('#snake-start').textContent='PAUSE';}else{$('#snake-status').textContent='Paused.';$('#snake-start').textContent='RESUME';}render();}
-  function steer(next:Direction){const opposite:Record<Direction,Direction>={up:'down',down:'up',left:'right',right:'left'};if(opposite[direction]!==next)queued=next;if(!running&&!over)start();}
-  const keyHandler=(event:KeyboardEvent)=>{const keys:Record<string,Direction|undefined>={ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right'};const next=keys[event.key];if(next){event.preventDefault();steer(next);}if(event.code==='Space'){event.preventDefault();start();}};window.addEventListener('keydown',keyHandler);document.querySelectorAll<HTMLButtonElement>('[data-dir]').forEach(button=>button.onclick=()=>steer(button.dataset.dir as Direction));$('#snake-start').addEventListener('click',start);cleanup=()=>{clearInterval(loop);window.removeEventListener('keydown',keyHandler);};render();
-}
-
-function mountMines() {
-  const width=9,height=9,mineCount=10;let cells:MineCell[]=[],started=false,finished=false,flagMode=false,seconds=0;let timer:ReturnType<typeof setInterval>|undefined;let best=read<number|null>('retro-arcade:mines-best',null);
-  stage.innerHTML=`${toolbar('Minesweeper','Ten mines. One safe first move. Clear every safe tile.')}<div class="action-strip"><div><span>MINES</span><b id="mines-left">010</b></div><div><span>TIME</span><b id="mine-time">000</b></div><div><span>BEST</span><b id="mine-best">${best===null?'—':String(best).padStart(3,'0')}</b></div><button class="flag-button" id="flag-mode" aria-pressed="false">⚑ Flag mode</button><button class="primary compact" id="mine-new">NEW FIELD</button></div><div class="mine-wrap"><div class="mine-board" aria-label="Minesweeper board"></div><p class="game-status" id="mine-status" role="status">Pick any tile to begin. Your first move is safe.</p></div>`;
-  wireSound();const boardEl=$('.mine-board');
-  function reset(){clearInterval(timer);cells=Array.from({length:width*height},()=>({mine:false,revealed:false,flagged:false,adjacent:0}));started=finished=false;seconds=0;$('#mine-status').textContent='Pick any tile to begin. Your first move is safe.';render();}
-  function start(index:number){cells=createMinefield(width,height,mineCount,index);started=true;timer=setInterval(()=>{seconds=Math.min(999,seconds+1);$('#mine-time').textContent=String(seconds).padStart(3,'0');},1000);}
-  function act(index:number,flag=false){if(finished)return;if(flag||flagMode){if(cells[index].revealed)return;cells[index].flagged=!cells[index].flagged;beep(280);render();return;}if(!started)start(index);if(cells[index].flagged)return;if(cells[index].mine){cells[index].revealed=true;finished=true;clearInterval(timer);cells.forEach(cell=>{if(cell.mine)cell.revealed=true;});$('#mine-status').textContent='Mine hit. Try a new field.';beep(130,.22);render();return;}revealCells(cells,width,height,index);beep(460);if(cells.every(cell=>cell.mine||cell.revealed)){finished=true;clearInterval(timer);if(best===null||seconds<best){best=seconds;write('retro-arcade:mines-best',best);}$('#mine-status').textContent=`Field cleared in ${seconds} seconds!`;beep(720,.2);}else{$('#mine-status').textContent='Field live. Clear every safe tile.';}render();}
-  function render(){boardEl.innerHTML='';cells.forEach((cell,index)=>{const button=document.createElement('button');button.className=`mine-cell ${cell.revealed?'revealed':''} ${cell.mine&&cell.revealed?'mine':''}`;button.textContent=cell.flagged?'⚑':cell.revealed?(cell.mine?'✦':cell.adjacent?String(cell.adjacent):''):'';if(cell.adjacent)button.dataset.count=String(cell.adjacent);button.setAttribute('aria-label',cell.flagged?`Tile ${index+1}, flagged`:cell.revealed?(cell.mine?`Tile ${index+1}, mine`:`Tile ${index+1}, ${cell.adjacent} nearby mines`):`Tile ${index+1}, hidden`);button.onclick=()=>act(index);button.oncontextmenu=e=>{e.preventDefault();act(index,true);};boardEl.append(button);});const flags=cells.filter(x=>x.flagged).length;$('#mines-left').textContent=String(Math.max(0,mineCount-flags)).padStart(3,'0');$('#mine-time').textContent=String(seconds).padStart(3,'0');$('#mine-best').textContent=best===null?'—':String(best).padStart(3,'0');}
-  $('#flag-mode').addEventListener('click',()=>{flagMode=!flagMode;const button=$('#flag-mode');button.classList.toggle('active',flagMode);button.setAttribute('aria-pressed',String(flagMode));});$('#mine-new').addEventListener('click',reset);cleanup=()=>clearInterval(timer);reset();
-}
-selectGame('tic');
+const initialRoom = new URL(location.href).searchParams.has("room");
+selectGame("tic");
+void setupCommunity().then(() => {
+  if (initialRoom) selectGame("mines");
+});

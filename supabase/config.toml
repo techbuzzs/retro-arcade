@@ -1,0 +1,6 @@
+project_id = "retro-arcade"
+
+[functions.arcade]
+# The handler validates Google JWTs or its own expiring, signed guest tokens.
+# Only guest-token creation and leaderboard reads are public endpoints.
+verify_jwt = false

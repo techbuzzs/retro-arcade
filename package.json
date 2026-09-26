@@ -1,1 +1,26 @@
-{"name":"retro-arcade","version":"1.0.0","private":true,"type":"module","scripts":{"dev":"vite --host 127.0.0.1","build":"tsc --noEmit && vite build","preview":"vite preview --host 127.0.0.1","test":"node --experimental-strip-types --test tests/game.test.ts tests/arcade.test.ts"},"devDependencies":{"typescript":"~5.9.3","vite":"^7.1.7"}}
+{
+  "name": "retro-arcade",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "node --experimental-strip-types --test tests/game.test.ts tests/arcade.test.ts tests/ranked.test.ts tests/database.test.mjs",
+    "test:live": "node tests/live-guest.mjs",
+    "check:edge": "deno check --config supabase/functions/arcade/deno.json supabase/functions/arcade/index.ts"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.5.8",
+    "@types/node": "26.6.3",
+    "deno": "2.9.6",
+    "prettier": "3.9.9",
+    "supabase": "2.118.0",
+    "typescript": "~5.9.3",
+    "vite": "^7.1.7"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.117.2"
+  }
+}

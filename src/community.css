@@ -1,0 +1,313 @@
+.community-nav {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 22px 0 0;
+}
+.community-nav button,
+.community-dialog button,
+.room-tools button,
+.room-buttons button,
+.result-publication button {
+  border: 1px solid var(--line);
+  background: var(--cell);
+  color: var(--text);
+  padding: 10px 14px;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.community-nav button:hover,
+.community-dialog button:hover,
+.room-tools button:hover,
+.room-buttons button:hover {
+  border-color: var(--purple);
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.community-dialog {
+  width: min(780px, calc(100vw - 28px));
+  max-height: 85dvh;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--text);
+  padding: 24px;
+  box-shadow: 0 20px 90px #0005;
+}
+.community-dialog::backdrop {
+  background: #080812a6;
+}
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+.dialog-head h2 {
+  margin: 0;
+  font-size: 26px;
+}
+.community-help {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.leaderboard-filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.4fr;
+  gap: 12px;
+}
+.community-dialog label,
+.room-panel label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+}
+.community-dialog input,
+.community-dialog select,
+.room-panel input {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  font-size: 15px;
+  padding: 11px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--cell);
+  color: var(--text);
+}
+.account-form {
+  display: grid;
+  gap: 16px;
+}
+.account-form fieldset {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 18px;
+}
+.account-form legend {
+  font-size: 15px;
+  padding: 0 6px;
+}
+.account-form .toggle-row {
+  flex-direction: row;
+  align-items: center;
+  padding: 9px 0;
+}
+.toggle-row input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--purple);
+}
+.form-message {
+  margin: 0;
+  color: var(--green);
+  font-size: 14px;
+}
+.table-scroll {
+  overflow-x: auto;
+}
+.community-dialog table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+}
+.community-dialog th {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.community-dialog td,
+.community-dialog th {
+  padding: 14px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.your-rank {
+  background: color-mix(in srgb, var(--purple) 10%, var(--panel));
+}
+.empty-state {
+  text-align: center;
+  padding: 32px 12px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+.history-tabs,
+.pagination {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+}
+.history-tabs [aria-pressed="true"] {
+  border-color: var(--purple);
+}
+.history-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+.history-item span {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 5px;
+}
+.history-item strong {
+  font-size: 14px;
+  white-space: nowrap;
+}
+.pagination {
+  margin-top: 20px;
+  font-size: 13px;
+}
+.result-publication {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--muted);
+  min-height: 26px;
+  padding: 12px 0;
+}
+.result-publication:empty {
+  display: none;
+}
+.result-publication button {
+  display: block;
+  margin: 10px auto 0;
+}
+.room-tools {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.room-tools p {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0;
+}
+.room-panel {
+  border: 1px solid var(--purple);
+  border-radius: 9px;
+  padding: 18px;
+  margin-bottom: 20px;
+  background: color-mix(in srgb, var(--purple) 5%, var(--panel));
+}
+.room-state {
+  font-weight: 600;
+  margin-top: 0;
+}
+.room-players {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 14px;
+}
+.room-buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.room-panel input {
+  font-size: 12px;
+}
+#arcade-notice {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 14px 20px;
+  border: 1px solid var(--purple);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  z-index: 100;
+  box-shadow: 0 8px 30px #0005;
+  font-size: 14px;
+}
+.community-dialog .primary {
+  background: var(--green);
+  color: var(--bg);
+  justify-content: center;
+}
+.mine-cell[aria-disabled="true"] {
+  cursor: default;
+}
+.mine-cell {
+  touch-action: manipulation;
+}
+.dpad button {
+  touch-action: manipulation;
+}
+.hint {
+  line-height: 1.7;
+}
+.action-strip > div {
+  min-width: 95px;
+}
+html[data-theme="light"] .primary {
+  color: #fff;
+}
+@media (prefers-color-scheme: light) {
+  html[data-theme="system"] .primary {
+    color: #fff;
+  }
+}
+@media (max-width: 720px) {
+  .leaderboard-filters {
+    grid-template-columns: 1fr 1fr;
+  }
+  .leaderboard-filters label:last-child {
+    grid-column: 1/-1;
+  }
+  .community-dialog {
+    padding: 18px;
+  }
+  .community-nav {
+    gap: 7px;
+  }
+  .community-nav button {
+    font-size: 12px;
+    padding: 9px;
+  }
+  .history-item {
+    flex-wrap: wrap;
+  }
+  .action-strip > div {
+    min-width: 0;
+  }
+  .action-strip b {
+    font-size: 20px;
+  }
+  .room-panel {
+    padding: 12px;
+  }
+  .room-players {
+    display: block;
+  }
+  .game-tab small {
+    font-size: 9px;
+  }
+  .community-dialog td,
+  .community-dialog th {
+    padding: 12px 6px;
+  }
+  .score-row small {
+    font-size: 10px;
+  }
+}
