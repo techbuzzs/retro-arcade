@@ -1,0 +1,1 @@
+- Retro Arcade archived with no runtime changes. Next verify Google redirects and signed-in score publication on both hosts.
